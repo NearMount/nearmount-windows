@@ -145,7 +145,7 @@ fn client_id() -> String {
         .unwrap_or_else(std::env::temp_dir)
         .join("NearMount")
         .join("client-id");
-    if let Ok(existing) = std::fs::read_to_string(&path) {
+    if let Ok(existing) = dc_secure::read_text_migrating(&path) {
         let existing = existing.trim();
         if !existing.is_empty() {
             return existing.to_string();
@@ -155,7 +155,7 @@ fn client_id() -> String {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    let _ = std::fs::write(&path, &id);
+    let _ = dc_secure::write_text(&path, &id);
     id
 }
 

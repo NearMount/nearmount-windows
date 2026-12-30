@@ -11,6 +11,7 @@ anyhow = "1.0"
 tracing = "0.1"
 dc-protocol = { path = "../dc-protocol" }
 dc-identity = { path = "../dc-identity" }
+dc-secure = { path = "../dc-secure" }
 rcgen = "0.13"
 postcard = "1.0"
 x509-parser = "0.18"

@@ -33,6 +33,7 @@ anyhow = "1"
 tracing = "0.1"
 tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "macros"] }
 dc-client-core = { path = "../crates/dc-client-core" }
+dc-secure = { path = "../crates/dc-secure" }
 dc-discovery = { path = "../crates/dc-discovery" }
 dc-protocol = { path = "../crates/dc-protocol" }
 qrcode = "0.14"

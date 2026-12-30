@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 dc-transport = { path = "../dc-transport" }
+dc-secure = { path = "../dc-secure" }
 dc-identity = { path = "../dc-identity" }
 dc-protocol = { path = "../dc-protocol" }
 dc-vfs = { path = "../dc-vfs" }

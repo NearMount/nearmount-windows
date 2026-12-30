@@ -394,6 +394,7 @@ dependencies = [
  "async-trait",
  "dc-identity",
  "dc-protocol",
+ "dc-secure",
  "dc-transport",
  "dc-vfs",
  "quinn",
@@ -453,6 +454,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "dc-secure"
+version = "0.1.0"
+
+[[package]]
 name = "dc-transport"
 version = "0.1.0"
 dependencies = [
@@ -460,6 +465,7 @@ dependencies = [
  "anyhow",
  "dc-identity",
  "dc-protocol",
+ "dc-secure",
  "hkdf",
  "postcard",
  "quinn",

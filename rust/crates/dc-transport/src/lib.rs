@@ -143,7 +143,7 @@ impl PinVerifier {
 
 fn load_pins(path: &PathBuf) -> HashMap<String, String> {
     let mut pins = HashMap::new();
-    if let Ok(text) = std::fs::read_to_string(path) {
+    if let Ok(text) = dc_secure::read_text_migrating(path) {
         for line in text.lines() {
             if let Some((key, hash)) = line.split_once('\t') {
                 pins.insert(key.trim().to_string(), hash.trim().to_string());
@@ -161,7 +161,7 @@ fn save_pins(path: &PathBuf, pins: &HashMap<String, String>) {
         .iter()
         .map(|(key, hash)| format!("{key}\t{hash}\n"))
         .collect();
-    if let Err(e) = std::fs::write(path, text) {
+    if let Err(e) = dc_secure::write_text(path, &text) {
         tracing::warn!("could not save certificate pins to {}: {e}", path.display());
     }
 }

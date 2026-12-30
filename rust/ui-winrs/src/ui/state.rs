@@ -200,7 +200,7 @@ fn format_saved_text(saved: &[SavedDevice]) -> String {
 }
 
 fn load_saved() -> Vec<SavedDevice> {
-    let Ok(text) = std::fs::read_to_string(saved_store_path()) else {
+    let Ok(text) = dc_secure::read_text_migrating(&saved_store_path()) else {
         return Vec::new();
     };
     parse_saved_text(&text)
@@ -209,7 +209,7 @@ fn load_saved() -> Vec<SavedDevice> {
 fn save_saved(saved: &[SavedDevice]) {
     let path = saved_store_path();
     crate::paths::ensure_parent(&path);
-    let _ = std::fs::write(path, format_saved_text(saved));
+    let _ = dc_secure::write_text(&path, &format_saved_text(saved));
 }
 
 /// Adds a successfully connected device to history without touching its

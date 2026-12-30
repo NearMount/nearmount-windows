@@ -3,15 +3,134 @@ use dc_protocol::{FileMetadata, Message, Payload, Request, Response, SecureAcces
 use dc_transport::{PinPolicy, SecureChannel, SessionCodes, Transport};
 use dc_vfs::Vfs;
 use quinn::Connection;
+use std::collections::HashMap;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Mutex as StdMutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
 use tracing::{info, warn};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
+const METADATA_TTL: Duration = Duration::from_secs(4);
+const MAX_METADATA_ENTRIES: usize = 20_000;
+/// Read-ahead block size for small Explorer preview/thumbnail reads.
+const READ_BLOCK: u64 = 256 * 1024;
+const READ_CACHE_BYTES: usize = 32 * 1024 * 1024;
+const READ_CACHE_TTL: Duration = Duration::from_secs(30);
+
+struct CachedBlock {
+    data: Vec<u8>,
+    last_used: u64,
+    stored: Instant,
+}
+
+struct ReadCache {
+    blocks: HashMap<(String, u64), CachedBlock>,
+    bytes: usize,
+    limit: usize,
+    tick: u64,
+}
+
+impl ReadCache {
+    fn new(limit: usize) -> Self {
+        Self {
+            blocks: HashMap::new(),
+            bytes: 0,
+            limit,
+            tick: 0,
+        }
+    }
+
+    fn get(&mut self, path: &str, index: u64) -> Option<Vec<u8>> {
+        let key = (path.to_string(), index);
+        let expired = self
+            .blocks
+            .get(&key)
+            .map(|block| block.stored.elapsed() > READ_CACHE_TTL)
+            .unwrap_or(true);
+        if expired {
+            if let Some(removed) = self.blocks.remove(&key) {
+                self.bytes = self.bytes.saturating_sub(removed.data.len());
+            }
+            return None;
+        }
+        self.tick = self.tick.wrapping_add(1);
+        let tick = self.tick;
+        let block = self.blocks.get_mut(&key)?;
+        block.last_used = tick;
+        Some(block.data.clone())
+    }
+
+    fn insert(&mut self, path: &str, index: u64, data: Vec<u8>) {
+        self.tick = self.tick.wrapping_add(1);
+        let len = data.len();
+        let key = (path.to_string(), index);
+        if let Some(old) = self.blocks.insert(
+            key,
+            CachedBlock {
+                data,
+                last_used: self.tick,
+                stored: Instant::now(),
+            },
+        ) {
+            self.bytes = self.bytes.saturating_sub(old.data.len());
+        }
+        self.bytes = self.bytes.saturating_add(len);
+        while self.bytes > self.limit {
+            let Some(oldest) = self
+                .blocks
+                .iter()
+                .min_by_key(|(_, block)| block.last_used)
+                .map(|(key, _)| key.clone())
+            else {
+                break;
+            };
+            if let Some(removed) = self.blocks.remove(&oldest) {
+                self.bytes = self.bytes.saturating_sub(removed.data.len());
+            }
+        }
+    }
+
+    fn invalidate(&mut self, path: &str, subtree: bool) {
+        let prefix = format!("{path}/");
+        self.blocks
+            .retain(|(p, _), _| !(p == path || (subtree && p.starts_with(&prefix))));
+        self.bytes = self.blocks.values().map(|block| block.data.len()).sum();
+    }
+}
+
+fn normalize_path(path: &str) -> String {
+    let trimmed = path.trim_end_matches('/');
+    if trimmed.is_empty() {
+        "/".to_string()
+    } else if trimmed.starts_with('/') {
+        trimmed.to_string()
+    } else {
+        format!("/{trimmed}")
+    }
+}
+
+fn child_path(parent: &str, name: &str) -> String {
+    let parent = normalize_path(parent);
+    if parent == "/" {
+        format!("/{name}")
+    } else {
+        format!("{parent}/{name}")
+    }
+}
+
+fn parent_path(path: &str) -> Option<String> {
+    let path = normalize_path(path);
+    if path == "/" {
+        return None;
+    }
+    match path.rfind('/') {
+        Some(0) | None => Some("/".to_string()),
+        Some(index) => Some(path[..index].to_string()),
+    }
+}
 
 /// Trust-on-first-use pin file shared by every NearMount client on this PC.
 fn pin_store_path() -> std::path::PathBuf {
@@ -63,6 +182,8 @@ pub struct Client {
     requests: AtomicU64,
     read_bytes: AtomicU64,
     write_bytes: AtomicU64,
+    metadata: StdMutex<HashMap<String, (FileMetadata, Instant)>>,
+    read_cache: StdMutex<ReadCache>,
 }
 
 /// Why the current QUIC connection ended, for the desktop worker to react.
@@ -200,6 +321,8 @@ impl Client {
             requests: AtomicU64::new(0),
             read_bytes: AtomicU64::new(0),
             write_bytes: AtomicU64::new(0),
+            metadata: StdMutex::new(HashMap::new()),
+            read_cache: StdMutex::new(ReadCache::new(READ_CACHE_BYTES)),
         };
         if !client.request_access(secure_access).await? {
             client.close("access denied");
@@ -416,6 +539,128 @@ impl Client {
         }
     }
 
+    fn cached_metadata(&self, path: &str) -> Option<FileMetadata> {
+        let path = normalize_path(path);
+        let guard = self.metadata.lock().ok()?;
+        let (meta, at) = guard.get(&path)?;
+        (at.elapsed() <= METADATA_TTL).then(|| meta.clone())
+    }
+
+    fn cache_metadata(&self, path: &str, meta: &FileMetadata) {
+        let path = normalize_path(path);
+        let Ok(mut guard) = self.metadata.lock() else {
+            return;
+        };
+        guard.insert(path, (meta.clone(), Instant::now()));
+        if guard.len() > MAX_METADATA_ENTRIES {
+            let now = Instant::now();
+            guard.retain(|_, (_, at)| now.duration_since(*at) <= METADATA_TTL);
+            while guard.len() > MAX_METADATA_ENTRIES {
+                let Some(oldest) = guard
+                    .iter()
+                    .min_by_key(|(_, (_, at))| *at)
+                    .map(|(key, _)| key.clone())
+                else {
+                    break;
+                };
+                guard.remove(&oldest);
+            }
+        }
+    }
+
+    fn invalidate_cache(&self, path: &str, subtree: bool) {
+        let path = normalize_path(path);
+        let parent = parent_path(&path);
+        if let Ok(mut guard) = self.metadata.lock() {
+            let prefix = format!("{path}/");
+            guard.retain(|entry, _| {
+                !(entry == &path
+                    || (subtree && entry.starts_with(&prefix))
+                    || parent.as_deref() == Some(entry.as_str()))
+            });
+        }
+        if let Ok(mut cache) = self.read_cache.lock() {
+            cache.invalidate(&path, subtree);
+        }
+    }
+
+    async fn read_cached(&self, path: &str, offset: u64, length: u32) -> anyhow::Result<Vec<u8>> {
+        if length == 0 {
+            return Ok(Vec::new());
+        }
+        let path = normalize_path(path);
+        let start = offset;
+        let end = offset.saturating_add(length as u64);
+        let file_size = self.cached_metadata(&path).map(|meta| meta.size);
+        let mut out = Vec::with_capacity(length as usize);
+        let first_block = start / READ_BLOCK;
+        let last_block = end.saturating_sub(1) / READ_BLOCK;
+
+        for index in first_block..=last_block {
+            let block_start = index.saturating_mul(READ_BLOCK);
+            if let Some(size) = file_size {
+                if block_start >= size {
+                    break;
+                }
+            }
+            let cached = self
+                .read_cache
+                .lock()
+                .ok()
+                .and_then(|mut cache| cache.get(&path, index));
+            let block = match cached {
+                Some(block) => block,
+                None => {
+                    let mut target = READ_BLOCK;
+                    if let Some(size) = file_size {
+                        target = target.min(size.saturating_sub(block_start));
+                    }
+                    let mut block = Vec::with_capacity(target as usize);
+                    while (block.len() as u64) < target {
+                        let remaining = (target - block.len() as u64) as u32;
+                        let response = self
+                            .send_request(Request::ReadFile {
+                                path: path.clone(),
+                                offset: block_start + block.len() as u64,
+                                length: remaining,
+                            })
+                            .await?;
+                        match response {
+                            Response::FileData(chunk) if chunk.is_empty() => break,
+                            Response::FileData(chunk) => {
+                                self.read_bytes
+                                    .fetch_add(chunk.len() as u64, Ordering::Relaxed);
+                                let take = chunk.len().min(remaining as usize);
+                                block.extend_from_slice(&chunk[..take]);
+                            }
+                            Response::Error(e) => return Err(anyhow::anyhow!(e)),
+                            _ => return Err(anyhow::anyhow!("Unexpected response")),
+                        }
+                    }
+                    if block.is_empty() {
+                        break;
+                    }
+                    if let Ok(mut cache) = self.read_cache.lock() {
+                        cache.insert(&path, index, block.clone());
+                    }
+                    block
+                }
+            };
+            let slice_start = start.saturating_sub(block_start) as usize;
+            let slice_end = end
+                .min(block_start + block.len() as u64)
+                .saturating_sub(block_start) as usize;
+            if slice_start < block.len() && slice_end > slice_start {
+                let slice_end = slice_end.min(block.len());
+                out.extend_from_slice(&block[slice_start..slice_end]);
+            }
+            if (block.len() as u64) < READ_BLOCK {
+                break;
+            }
+        }
+        Ok(out)
+    }
+
     pub fn close(&self, reason: &str) {
         warn!("Closing connection: {reason}");
         if let Ok(guard) = self.connection.try_lock() {
@@ -429,42 +674,33 @@ impl Client {
 #[async_trait]
 impl Vfs for Client {
     async fn list_dir(&self, path: &str) -> anyhow::Result<Vec<FileMetadata>> {
-        match self
+        let path = normalize_path(path);
+        let entries = match self
             .send_request(Request::ListDir {
-                path: path.to_string(),
+                path: path.clone(),
             })
             .await?
         {
-            Response::DirEntries(entries) => Ok(entries),
-            Response::Error(e) => Err(anyhow::anyhow!(e)),
-            _ => Err(anyhow::anyhow!("Unexpected response")),
+            Response::DirEntries(entries) => entries,
+            Response::Error(e) => return Err(anyhow::anyhow!(e)),
+            _ => return Err(anyhow::anyhow!("Unexpected response")),
+        };
+        for entry in &entries {
+            self.cache_metadata(&child_path(&path, &entry.name), entry);
         }
+        Ok(entries)
     }
 
     async fn read_file(&self, path: &str, offset: u64, length: u32) -> anyhow::Result<Vec<u8>> {
-        match self
-            .send_request(Request::ReadFile {
-                path: path.to_string(),
-                offset,
-                length,
-            })
-            .await?
-        {
-            Response::FileData(data) => {
-                self.read_bytes
-                    .fetch_add(data.len() as u64, Ordering::Relaxed);
-                Ok(data)
-            }
-            Response::Error(e) => Err(anyhow::anyhow!(e)),
-            _ => Err(anyhow::anyhow!("Unexpected response")),
-        }
+        self.read_cached(path, offset, length).await
     }
 
     async fn write_file(&self, path: &str, offset: u64, data: Vec<u8>) -> anyhow::Result<()> {
         let written = data.len() as u64;
+        let cache_path = normalize_path(path);
         match self
             .send_request(Request::WriteFile {
-                path: path.to_string(),
+                path: cache_path.clone(),
                 offset,
                 data,
             })
@@ -472,6 +708,7 @@ impl Vfs for Client {
         {
             Response::Ok => {
                 self.write_bytes.fetch_add(written, Ordering::Relaxed);
+                self.invalidate_cache(&cache_path, false);
                 Ok(())
             }
             Response::Error(e) => Err(anyhow::anyhow!(e)),
@@ -480,70 +717,139 @@ impl Vfs for Client {
     }
 
     async fn set_file_size(&self, path: &str, size: u64) -> anyhow::Result<()> {
+        let cache_path = normalize_path(path);
         match self
             .send_request(Request::SetFileSize {
-                path: path.to_string(),
+                path: cache_path.clone(),
                 size,
             })
             .await?
         {
-            Response::Ok => Ok(()),
+            Response::Ok => {
+                self.invalidate_cache(&cache_path, false);
+                Ok(())
+            }
             Response::Error(e) => Err(anyhow::anyhow!(e)),
             _ => Err(anyhow::anyhow!("Unexpected response")),
         }
     }
 
     async fn stat(&self, path: &str) -> anyhow::Result<FileMetadata> {
-        match self
+        let path = normalize_path(path);
+        if let Some(meta) = self.cached_metadata(&path) {
+            return Ok(meta);
+        }
+        let previous = self
+            .metadata
+            .lock()
+            .ok()
+            .and_then(|guard| guard.get(&path).map(|(meta, _)| meta.clone()));
+        let meta = match self
             .send_request(Request::Stat {
-                path: path.to_string(),
+                path: path.clone(),
             })
             .await?
         {
-            Response::Metadata(meta) => Ok(meta),
-            Response::Error(e) => Err(anyhow::anyhow!(e)),
-            _ => Err(anyhow::anyhow!("Unexpected response")),
+            Response::Metadata(meta) => meta,
+            Response::Error(e) => return Err(anyhow::anyhow!(e)),
+            _ => return Err(anyhow::anyhow!("Unexpected response")),
+        };
+        if previous.as_ref().is_some_and(|old| {
+            old.size != meta.size || old.modified != meta.modified || old.is_dir != meta.is_dir
+        }) {
+            if let Ok(mut cache) = self.read_cache.lock() {
+                cache.invalidate(&path, false);
+            }
         }
+        self.cache_metadata(&path, &meta);
+        Ok(meta)
     }
 
     async fn create_dir(&self, path: &str) -> anyhow::Result<()> {
+        let cache_path = normalize_path(path);
         match self
             .send_request(Request::CreateDir {
-                path: path.to_string(),
+                path: cache_path.clone(),
             })
             .await?
         {
-            Response::Ok => Ok(()),
+            Response::Ok => {
+                self.invalidate_cache(&cache_path, true);
+                Ok(())
+            }
             Response::Error(e) => Err(anyhow::anyhow!(e)),
             _ => Err(anyhow::anyhow!("Unexpected response")),
         }
     }
 
     async fn delete(&self, path: &str) -> anyhow::Result<()> {
+        let cache_path = normalize_path(path);
         match self
             .send_request(Request::Delete {
-                path: path.to_string(),
+                path: cache_path.clone(),
             })
             .await?
         {
-            Response::Ok => Ok(()),
+            Response::Ok => {
+                self.invalidate_cache(&cache_path, true);
+                Ok(())
+            }
             Response::Error(e) => Err(anyhow::anyhow!(e)),
             _ => Err(anyhow::anyhow!("Unexpected response")),
         }
     }
 
     async fn rename(&self, old_path: &str, new_path: &str) -> anyhow::Result<()> {
+        let old_cache = normalize_path(old_path);
+        let new_cache = normalize_path(new_path);
         match self
             .send_request(Request::Rename {
-                old_path: old_path.to_string(),
-                new_path: new_path.to_string(),
+                old_path: old_cache.clone(),
+                new_path: new_cache.clone(),
             })
             .await?
         {
-            Response::Ok => Ok(()),
+            Response::Ok => {
+                self.invalidate_cache(&old_cache, true);
+                self.invalidate_cache(&new_cache, true);
+                Ok(())
+            }
             Response::Error(e) => Err(anyhow::anyhow!(e)),
             _ => Err(anyhow::anyhow!("Unexpected response")),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paths_are_normalized_and_nested() {
+        assert_eq!(normalize_path(""), "/");
+        assert_eq!(normalize_path("DCIM/"), "/DCIM");
+        assert_eq!(normalize_path("/DCIM/"), "/DCIM");
+        assert_eq!(child_path("/", "a.jpg"), "/a.jpg");
+        assert_eq!(child_path("/DCIM/", "a.jpg"), "/DCIM/a.jpg");
+        assert_eq!(parent_path("/DCIM/a.jpg").as_deref(), Some("/DCIM"));
+        assert_eq!(parent_path("/a.jpg").as_deref(), Some("/"));
+        assert_eq!(parent_path("/"), None);
+    }
+
+    #[test]
+    fn read_cache_evicts_and_invalidates_subtrees() {
+        let mut cache = ReadCache::new(10);
+        cache.insert("/dir/a.jpg", 0, vec![1, 2, 3, 4]);
+        cache.insert("/dir/b.jpg", 0, vec![5, 6, 7, 8]);
+        // Inserting a third block evicts the oldest cached block.
+        cache.insert("/other/c.jpg", 0, vec![9, 10, 11, 12]);
+        assert!(cache.get("/dir/a.jpg", 0).is_none());
+        assert!(cache.get("/dir/b.jpg", 0).is_some());
+        assert!(cache.get("/other/c.jpg", 0).is_some());
+
+        cache.invalidate("/dir", true);
+        assert!(cache.get("/dir/b.jpg", 0).is_none());
+        assert!(cache.get("/other/c.jpg", 0).is_some());
     }
 }
 

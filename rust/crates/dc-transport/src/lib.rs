@@ -48,6 +48,7 @@ impl Transport {
         let mut transport = quinn::TransportConfig::default();
         transport.keep_alive_interval(Some(Duration::from_secs(10)));
         transport.max_idle_timeout(Some(Duration::from_secs(60).try_into()?));
+        transport.max_concurrent_bidi_streams(1024u32.into());
         client_config.transport_config(Arc::new(transport));
 
         let mut endpoint = Endpoint::client(bind_addr)?;

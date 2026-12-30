@@ -216,12 +216,12 @@ impl Client {
     /// verification code on both ends; the long AES-256-GCM key is derived from
     /// that code and the TLS exporter for every subsequent message.
     pub async fn connect(addr: SocketAddr, device_name: &str) -> anyhow::Result<Self> {
-        Self::connect_inner(addr, device_name, false, None, None).await
+        Self::connect_inner(addr, device_name, false, None, None, None).await
     }
 
     /// Automatic connection for a device the phone may already trust.
     pub async fn connect_auto(addr: SocketAddr, device_name: &str) -> anyhow::Result<Self> {
-        Self::connect_inner(addr, device_name, true, None, None).await
+        Self::connect_inner(addr, device_name, true, None, None, None).await
     }
 
     /// Secure connection: the desktop showed a one-time text/QR code; the
@@ -233,6 +233,27 @@ impl Client {
         device_name: &str,
         code: &str,
     ) -> anyhow::Result<Self> {
+        Self::connect_secure_keyed(addr, device_name, None, code).await
+    }
+
+    /// Secure connection pinned to the signed discovery device id, so a fresh
+    /// phone identity (for example after an app reinstall) is pinned separately
+    /// instead of being rejected against the stale certificate of an old device.
+    pub async fn connect_secure_for(
+        addr: SocketAddr,
+        device_name: &str,
+        device_id: &str,
+        code: &str,
+    ) -> anyhow::Result<Self> {
+        Self::connect_secure_keyed(addr, device_name, Some(device_id), code).await
+    }
+
+    async fn connect_secure_keyed(
+        addr: SocketAddr,
+        device_name: &str,
+        device_id: Option<&str>,
+        code: &str,
+    ) -> anyhow::Result<Self> {
         let code = dc_protocol::normalize_pairing_code(code);
         if code.len() != dc_protocol::PAIRING_CODE_LEN {
             anyhow::bail!(
@@ -240,7 +261,7 @@ impl Client {
                 dc_protocol::PAIRING_CODE_LEN
             );
         }
-        Self::connect_inner(addr, device_name, false, Some(code), None).await
+        Self::connect_inner(addr, device_name, false, Some(code), None, device_id).await
     }
 
     /// Connects and reports the verification code as soon as the TLS session
@@ -254,12 +275,41 @@ impl Client {
     where
         F: Fn(String) + Send + Sync + 'static,
     {
+        Self::connect_listener_keyed(addr, device_name, None, auto_connect, on_code).await
+    }
+
+    /// Quick connection variant pinned to the signed discovery device id.
+    pub async fn connect_with_listener_for<F>(
+        addr: SocketAddr,
+        device_name: &str,
+        device_id: &str,
+        auto_connect: bool,
+        on_code: F,
+    ) -> anyhow::Result<Self>
+    where
+        F: Fn(String) + Send + Sync + 'static,
+    {
+        Self::connect_listener_keyed(addr, device_name, Some(device_id), auto_connect, on_code)
+            .await
+    }
+
+    async fn connect_listener_keyed<F>(
+        addr: SocketAddr,
+        device_name: &str,
+        device_id: Option<&str>,
+        auto_connect: bool,
+        on_code: F,
+    ) -> anyhow::Result<Self>
+    where
+        F: Fn(String) + Send + Sync + 'static,
+    {
         Self::connect_inner(
             addr,
             device_name,
             auto_connect,
             None,
             Some(Arc::new(on_code)),
+            device_id,
         )
         .await
     }
@@ -270,12 +320,15 @@ impl Client {
         auto_connect: bool,
         secure_code: Option<String>,
         code_listener: Option<CodeListener>,
+        device_id: Option<&str>,
     ) -> anyhow::Result<Self> {
         let bind_addr = SocketAddr::new(std::net::IpAddr::V4(Ipv4Addr::UNSPECIFIED), 0);
         let endpoint = Arc::new(Transport::new_client(
             bind_addr,
             Some(PinPolicy {
-                key: addr.to_string(),
+                key: device_id
+                    .map(str::to_string)
+                    .unwrap_or_else(|| addr.to_string()),
                 store_path: pin_store_path(),
             }),
         )?);

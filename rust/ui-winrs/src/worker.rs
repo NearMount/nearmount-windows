@@ -237,12 +237,13 @@ impl Worker {
             return;
         }
         let results = self.connect_tx.clone();
+        let pin_key = device_id.clone();
         let result_device = device_id;
         // Keep the worker loop responsive while a connection waits for the
         // Android approval sheet (up to ACCESS_TIMEOUT).
         if let Some(code) = code {
             self.rt.spawn(async move {
-                let result = Client::connect_secure(addr, "nearmount", &code)
+                let result = Client::connect_secure_for(addr, "nearmount", &pin_key, &code)
                     .await
                     .map(Arc::new)
                     .map_err(|e| format!("{e:#}"));
@@ -258,10 +259,11 @@ impl Worker {
                 let _ = events.send(AppEvent::VerificationCode(code_device.clone(), code));
             };
             self.rt.spawn(async move {
-                let result = Client::connect_with_listener(addr, "nearmount", auto_connect, listener)
-                    .await
-                    .map(Arc::new)
-                    .map_err(|e| format!("{e:#}"));
+                let result =
+                    Client::connect_with_listener_for(addr, "nearmount", &pin_key, auto_connect, listener)
+                        .await
+                        .map(Arc::new)
+                        .map_err(|e| format!("{e:#}"));
                 let _ = results.send(ConnectResult {
                     device_id: result_device,
                     result,

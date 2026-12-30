@@ -617,10 +617,7 @@ pub fn mount<V: Vfs + 'static>(
     let join = std::thread::Builder::new()
         .name(format!("dokan-{letter}"))
         .spawn(move || {
-            let options = MountOptions {
-                flags: MountFlags::CURRENT_SESSION,
-                ..Default::default()
-            };
+            let options = MountOptions::default();
             let mut mounter =
                 FileSystemMounter::new(&handler, &mount_thread_point, &options);
             match mounter.mount() {

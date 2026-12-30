@@ -1,0 +1,9 @@
+[package]
+name = "dc-vfs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dc-protocol = { path = "../dc-protocol" }
+async-trait = "0.1"
+anyhow = "1.0"

@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="512"
+   height="512"
+   viewBox="0 0 512 512"
+   version="1.1"
+   id="nearmount-icon"
+   sodipodi:docname="nearmount-icon.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#202020"
+     bordercolor="#666666"
+     inkscape:document-units="px"
+     inkscape:pagecheckerboard="0"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="1.5097656"
+     inkscape:cx="256"
+     inkscape:cy="256"
+     inkscape:window-width="1920"
+     inkscape:window-height="991"
+     inkscape:window-x="-9"
+     inkscape:window-y="-9"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="icon-layer" />
+  <defs id="defs1">
+    <linearGradient id="flBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#115EA3" id="stop1" />
+      <stop offset="0.28" stop-color="#0F6CBD" id="stop2" />
+      <stop offset="0.52" stop-color="#2886DE" id="stop3" />
+      <stop offset="0.76" stop-color="#479EF5" id="stop4" />
+      <stop offset="1" stop-color="#77B7F7" id="stop5" />
+    </linearGradient>
+    <radialGradient id="flBloom">
+      <stop offset="0" stop-color="#EBF3FC" stop-opacity="0.46" id="stop6" />
+      <stop offset="0.5" stop-color="#B4D6FA" stop-opacity="0.18" id="stop7" />
+      <stop offset="1" stop-color="#96C6FA" stop-opacity="0" id="stop8" />
+    </radialGradient>
+    <radialGradient id="flAura">
+      <stop offset="0" stop-color="#CFE4FA" stop-opacity="0.30" id="stop9" />
+      <stop offset="0.5" stop-color="#77B7F7" stop-opacity="0.10" id="stop10" />
+      <stop offset="1" stop-color="#77B7F7" stop-opacity="0" id="stop11" />
+    </radialGradient>
+    <radialGradient id="flDepth" cx="0.5" cy="0.42" r="0.88">
+      <stop offset="0.58" stop-color="#0A2E4A" stop-opacity="0" id="stop12" />
+      <stop offset="0.84" stop-color="#0A2E4A" stop-opacity="0.05" id="stop13" />
+      <stop offset="1" stop-color="#0A2E4A" stop-opacity="0.18" id="stop14" />
+    </radialGradient>
+    <linearGradient id="flRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.82" id="stop15" />
+      <stop offset="0.38" stop-color="#CFE4FA" stop-opacity="0.62" id="stop16" />
+      <stop offset="0.7" stop-color="#62ABF5" stop-opacity="0.45" id="stop17" />
+      <stop offset="1" stop-color="#0F548C" stop-opacity="0.42" id="stop18" />
+    </linearGradient>
+    <linearGradient id="glassPanel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.30" id="stop91" />
+      <stop offset="0.42" stop-color="#D9E9FC" stop-opacity="0.12" id="stop92" />
+      <stop offset="0.78" stop-color="#B4D6FA" stop-opacity="0.05" id="stop93" />
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.08" id="stop94" />
+    </linearGradient>
+    <linearGradient id="glassRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.72" id="stop95" />
+      <stop offset="0.45" stop-color="#CFE4FA" stop-opacity="0.38" id="stop96" />
+      <stop offset="0.78" stop-color="#77B7F7" stop-opacity="0.22" id="stop97" />
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.34" id="stop98" />
+    </linearGradient>
+    <linearGradient id="flPlate" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" id="stop19" />
+      <stop offset="0.5" stop-color="#F4F9FF" id="stop20" />
+      <stop offset="0.82" stop-color="#D9E9FC" id="stop21" />
+      <stop offset="1" stop-color="#B4D6FA" id="stop22" />
+    </linearGradient>
+    <radialGradient id="flPlateGloss" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.72" id="stop23" />
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.18" id="stop24" />
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0" id="stop25" />
+    </radialGradient>
+    <linearGradient id="flTopRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95" id="stop26" />
+      <stop offset="0.55" stop-color="#B4D6FA" stop-opacity="0.75" id="stop27" />
+      <stop offset="1" stop-color="#479EF5" stop-opacity="0.55" id="stop28" />
+    </linearGradient>
+    <linearGradient id="flFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0F548C" id="stop29" />
+      <stop offset="0.52" stop-color="#0C3B5E" id="stop30" />
+      <stop offset="1" stop-color="#082338" id="stop31" />
+    </linearGradient>
+    <linearGradient id="flRimLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.82" id="stop32" />
+      <stop offset="0.42" stop-color="#B4D6FA" stop-opacity="0.62" id="stop33" />
+      <stop offset="0.78" stop-color="#77B7F7" stop-opacity="0.38" id="stop34" />
+      <stop offset="1" stop-color="#479EF5" stop-opacity="0.20" id="stop35" />
+    </linearGradient>
+    <clipPath id="flTopClip">
+      <path d="M 198 112 L 314 112 Q 362 112 362 160 L 362 344 L 150 344 L 150 160 Q 150 112 198 112 Z" />
+    </clipPath>
+    <linearGradient id="flLink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#082338" id="stop36" />
+      <stop offset="0.52" stop-color="#0E4775" id="stop37" />
+      <stop offset="1" stop-color="#115EA3" id="stop38" />
+    </linearGradient>
+    <linearGradient id="flSlotRim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#77B7F7" stop-opacity="0.65" id="stop39" />
+      <stop offset="0.65" stop-color="#2886DE" stop-opacity="0.35" id="stop40" />
+      <stop offset="1" stop-color="#62ABF5" stop-opacity="0.55" id="stop41" />
+    </linearGradient>
+    <radialGradient id="flLedGlow">
+      <stop offset="0" stop-color="#6CCB5F" stop-opacity="0.55" id="stop42" />
+      <stop offset="0.5" stop-color="#6CCB5F" stop-opacity="0.18" id="stop43" />
+      <stop offset="1" stop-color="#6CCB5F" stop-opacity="0" id="stop44" />
+    </radialGradient>
+    <linearGradient id="flLed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#B9F5B1" id="stop45" />
+      <stop offset="1" stop-color="#5FCB50" id="stop46" />
+    </linearGradient>
+    <radialGradient id="flShadow">
+      <stop offset="0" stop-color="#061724" stop-opacity="0.62" id="stop47" />
+      <stop offset="0.55" stop-color="#061724" stop-opacity="0.26" id="stop48" />
+      <stop offset="1" stop-color="#061724" stop-opacity="0" id="stop49" />
+    </radialGradient>
+    <radialGradient id="flDriveHalo">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22" id="stop50" />
+      <stop offset="0.55" stop-color="#CFE4FA" stop-opacity="0.08" id="stop51" />
+      <stop offset="1" stop-color="#CFE4FA" stop-opacity="0" id="stop52" />
+    </radialGradient>
+    <clipPath id="flTileClip">
+      <rect x="28" y="28" width="456" height="456" rx="112" />
+    </clipPath>
+  </defs>
+  <g id="icon-layer" inkscape:groupmode="layer" inkscape:label="Icon">
+    <rect id="bg" x="28" y="28" width="456" height="456" rx="112" fill="url(#flBg)" />
+    <g id="bg-fx" clip-path="url(#flTileClip)">
+      <ellipse id="bg-bloom" cx="142" cy="108" rx="278" ry="224" fill="url(#flBloom)" />
+      <ellipse id="bg-aura" cx="414" cy="424" rx="238" ry="206" fill="url(#flAura)" />
+      <ellipse id="bg-sheen" cx="164" cy="76" rx="270" ry="96" transform="rotate(-22 164 76)" fill="url(#flBloom)" opacity="0.85" />
+      <rect id="bg-depth" x="28" y="28" width="456" height="456" rx="112" fill="url(#flDepth)" />
+      <rect id="bg-border-outer" x="29.5" y="29.5" width="453" height="453" rx="110.5" fill="none" stroke="#061724" stroke-opacity="0.55" stroke-width="3" />
+      <rect id="bg-border" x="32" y="32" width="448" height="448" rx="108" fill="none" stroke="url(#flRim)" stroke-width="3.2" />
+      <rect id="bg-border-inner" x="37" y="37" width="438" height="438" rx="103" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2.5" />
+    </g>
+    <rect id="glass-panel" x="74" y="66" width="364" height="374" rx="100" transform="rotate(-4 256 256)" fill="url(#glassPanel)" stroke="url(#glassRim)" stroke-width="2.6" />
+    <ellipse id="drive-halo" cx="256" cy="252" rx="206" ry="224" fill="url(#flDriveHalo)" />
+    <ellipse id="drive-shadow" cx="256" cy="408" rx="166" ry="22" fill="url(#flShadow)" />
+    <g id="drive-group">
+      <rect id="drive-lip" x="150" y="112" width="212" height="298" rx="48" fill="url(#flFront)" />
+      <path id="top-plate" d="M 198 112 L 314 112 Q 362 112 362 160 L 362 344 L 150 344 L 150 160 Q 150 112 198 112 Z" fill="url(#flPlate)" stroke="url(#flTopRim)" stroke-width="3" />
+      <ellipse id="plate-gloss" cx="202" cy="178" rx="132" ry="32" transform="rotate(-22 202 178)" fill="url(#flPlateGloss)" clip-path="url(#flTopClip)" />
+      <path id="front-bevel" d="M 176 348.5 L 336 348.5" fill="none" stroke="url(#flRimLine)" stroke-width="3.2" stroke-linecap="round" />
+      <g id="wifi-logo" fill="none" stroke="url(#flLink)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+        <path id="wifi-outer" d="M 189.16 203.33 A 98 98 0 0 1 322.84 203.33" />
+        <path id="wifi-mid" d="M 210.99 226.73 A 66 66 0 0 1 301.01 226.73" />
+        <path id="wifi-inner" d="M 232.81 250.13 A 34 34 0 0 1 279.19 250.13" />
+      </g>
+      <circle id="wifi-dot" cx="256" cy="275" r="11.5" fill="url(#flLink)" />
+      <g id="drive-slot">
+        <rect x="202" y="369" width="64" height="16" rx="8" fill="#B4D6FA" />
+        <rect x="214" y="374" width="40" height="6" rx="3" fill="#0A2E4A" />
+      </g>
+      <g id="drive-led">
+        <ellipse cx="296" cy="377" rx="36" ry="20" fill="url(#flLedGlow)" />
+        <rect x="282" y="371" width="28" height="12" rx="6" fill="url(#flLed)" />
+        <rect x="286" y="373" width="10" height="3" rx="1.5" fill="#FFFFFF" opacity="0.5" />
+      </g>
+    </g>
+  </g>
+</svg>

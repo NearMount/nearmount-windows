@@ -1,0 +1,26 @@
+# NearMount - source-only repository
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.iml
+*.suo
+*.tmp
+__pycache__/
+*.pyc
+target/
+**/target/
+*.pdb
+*.ilk
+*.log
+/dist/
+/arch.pdf
+*.apk
+*.exe
+*.msi
+*.dll
+*.so
+*.jks
+*.keystore
+keystore.properties

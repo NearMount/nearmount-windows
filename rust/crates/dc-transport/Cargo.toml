@@ -1,0 +1,21 @@
+[package]
+name = "dc-transport"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+quinn = "0.11"
+rustls = { version = "0.23", features = ["ring"] }
+tokio = { version = "1.0", features = ["full"] }
+anyhow = "1.0"
+tracing = "0.1"
+dc-protocol = { path = "../dc-protocol" }
+dc-identity = { path = "../dc-identity" }
+rcgen = "0.13"
+postcard = "1.0"
+x509-parser = "0.18"
+sha2 = "0.10"
+aes-gcm = "0.10"
+hkdf = "0.12"
+rand = "0.8"
+

@@ -1,0 +1,12 @@
+﻿Dokan 2 bileşeni ve lisans bildirimleri
+
+NearMount kurulumu, sürücü köprüsü için Dokan 2 bileşenini (Dokan_x64.msi, sürüm 2.3.1.1000) içerir.
+
+Dokan 2'nin kütüphane ve sürücü bileşenleri LGPL-3.0, bazı araçları MIT lisansı kapsamındadır. Kurulum sırasında resmî ve değiştirilmemiş Dokan_x64.msi paketi sessiz olarak kurulur; Dokan zaten kuruluysa bu adım atlanır.
+
+Dokan 2 kaynak kodu:
+https://github.com/dokan-dev/dokany/tree/v2.3.1.1000
+
+Lisans metinleri uygulama klasöründeki licenses klasörüne kopyalanır:
+- licenses\Dokan-LGPL-3.0.txt
+- licenses\Dokan-MIT.txt

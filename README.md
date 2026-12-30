@@ -8,9 +8,9 @@
 
 ## Screenshots
 
-| Android | Windows |
-| :---: | :---: |
-| <img src="docs/screenshots/android.png" alt="NearMount on Android" width="260" /> | <img src="docs/screenshots/windows.png" alt="NearMount on Windows" width="520" /> |
+<p align="center">
+  <img src="docs/screenshots/windows.png" alt="NearMount on Windows" width="640" />
+</p>
 
 ## Features
 

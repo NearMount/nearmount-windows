@@ -1972,6 +1972,7 @@ dependencies = [
  "qrcode",
  "rand 0.8.8",
  "serde_json",
+ "sha2",
  "taffy",
  "tokio",
  "tracing",

@@ -828,7 +828,15 @@ impl App {
                         continue;
                     }
                     match result {
-                        Ok(path) => match updater::launch_installer(&path) {
+                        Ok(path) => {
+                            let expected_sha256 = self
+                                .state
+                                .update
+                                .prompt
+                                .as_ref()
+                                .map(|prompt| prompt.info.expected_sha256.clone())
+                                .unwrap_or_default();
+                            match updater::launch_installer(&path, &expected_sha256) {
                             Ok(()) => {
                                 // Always quit for an update, even in
                                 // background/tray mode, so the installer can
@@ -848,7 +856,8 @@ impl App {
                                     prompt.error = Some(error);
                                 }
                             }
-                        },
+                            }
+                        }
                         Err(error) => {
                             if let Some(prompt) = self.state.update.prompt.as_mut() {
                                 prompt.error = Some(error);

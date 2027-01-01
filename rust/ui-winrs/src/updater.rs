@@ -10,18 +10,22 @@ use std::thread;
 use std::time::Duration;
 
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 
 use crate::ui::about;
 
 pub const USER_AGENT: &str = "NearMount";
 const MAX_JSON_BYTES: u64 = 2 * 1024 * 1024;
+const MAX_CHECKSUM_BYTES: u64 = 1024 * 1024;
 
 #[derive(Debug, Clone)]
 pub struct UpdateInfo {
     pub latest_version: String,
     pub download_url: String,
+    pub checksums_url: String,
     pub file_name: String,
     pub file_size: u64,
+    pub expected_sha256: String,
     pub release_notes: String,
 }
 
@@ -121,7 +125,61 @@ pub fn check_for_update() -> Result<Option<UpdateInfo>, String> {
         .take(MAX_JSON_BYTES)
         .read_to_string(&mut body)
         .map_err(|e| crate::ui::language::format("Sunucu yanıtı okunamadı: {e}", &[&e.to_string()]))?;
-    parse_release(&body, about::VERSION)
+    let Some(mut info) = parse_release(&body, about::VERSION)? else {
+        return Ok(None);
+    };
+    if info.download_url.is_empty() {
+        return Err("Bu sürümde Windows yükleyicisi (.msi veya Setup.exe) bulunmamaktadır.".to_string());
+    }
+    info.expected_sha256 = fetch_expected_sha256(&agent, &info)?;
+    Ok(Some(info))
+}
+
+fn fetch_expected_sha256(agent: &ureq::Agent, info: &UpdateInfo) -> Result<String, String> {
+    if !info.checksums_url.starts_with("https://") {
+        return Err("Güncelleme doğrulanamadı: SHA-256 özet dosyası bu sürümde bulunmuyor.".to_string());
+    }
+    let response = agent
+        .get(&info.checksums_url)
+        .set("Accept", "text/plain, application/octet-stream")
+        .call()
+        .map_err(http_error)?;
+    let mut body = String::new();
+    response
+        .into_reader()
+        .take(MAX_CHECKSUM_BYTES)
+        .read_to_string(&mut body)
+        .map_err(|e| format!("SHA-256 özet dosyası okunamadı: {e}"))?;
+    parse_checksums(&body, &info.file_name)
+        .ok_or_else(|| "Güncelleme doğrulanamadı: yükleyicinin SHA-256 özeti bulunamadı.".to_string())
+}
+
+fn valid_sha256(value: &str) -> Option<String> {
+    let value = value.trim().to_ascii_lowercase();
+    if value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        Some(value)
+    } else {
+        None
+    }
+}
+
+pub fn parse_checksums(text: &str, file_name: &str) -> Option<String> {
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let mut parts = line.splitn(2, char::is_whitespace);
+        let hash = parts.next().unwrap_or("");
+        let rest = parts.next().unwrap_or("").trim_start();
+        let name = rest.strip_prefix('*').unwrap_or(rest).trim();
+        if name == file_name {
+            if let Some(hash) = valid_sha256(hash) {
+                return Some(hash);
+            }
+        }
+    }
+    None
 }
 
 fn http_agent() -> ureq::Agent {
@@ -159,6 +217,7 @@ pub fn parse_release(json: &str, current_version: &str) -> Result<Option<UpdateI
 
     let mut msi: Option<(String, String, u64)> = None;
     let mut exe: Option<(String, String, u64)> = None;
+    let mut checksums_url = String::new();
     if let Some(assets) = root.get("assets").and_then(Value::as_array) {
         for asset in assets {
             let name = asset
@@ -177,6 +236,9 @@ pub fn parse_release(json: &str, current_version: &str) -> Result<Option<UpdateI
             if url.is_empty() {
                 continue;
             }
+            if lower == "sha256sums.txt" && checksums_url.is_empty() {
+                checksums_url = url.clone();
+            }
             if lower.ends_with(".msi") && msi.is_none() {
                 msi = Some((name, url, size));
             } else if lower.ends_with(".exe")
@@ -194,8 +256,10 @@ pub fn parse_release(json: &str, current_version: &str) -> Result<Option<UpdateI
     Ok(Some(UpdateInfo {
         latest_version: latest_version.to_string(),
         download_url,
+        checksums_url,
         file_name,
         file_size,
+        expected_sha256: String::new(),
         release_notes,
     }))
 }
@@ -361,6 +425,11 @@ fn download_update(info: &UpdateInfo, mut progress: impl FnMut(f64)) -> Result<P
             "Bu sürümde Windows yükleyicisi (.msi veya Setup.exe) bulunmamaktadır.".to_string(),
         );
     }
+    if !info.download_url.starts_with("https://") {
+        return Err("Güncelleme doğrulanamadı: indirme adresi güvenli değil.".to_string());
+    }
+    let expected_sha256 = valid_sha256(&info.expected_sha256)
+        .ok_or_else(|| "Güncelleme doğrulanamadı: SHA-256 özeti bulunamadı.".to_string())?;
     let safe_name = Path::new(&info.file_name)
         .file_name()
         .and_then(|name| name.to_str())
@@ -382,6 +451,7 @@ fn download_update(info: &UpdateInfo, mut progress: impl FnMut(f64)) -> Result<P
     };
     let mut reader = response.into_reader();
     let mut file = fs::File::create(&path).map_err(|e| crate::ui::language::format("Dosya oluşturulamadı: {e}", &[&e.to_string()]))?;
+    let mut hasher = Sha256::new();
     let mut buffer = [0u8; 64 * 1024];
     let mut downloaded = 0u64;
     let mut last_reported = -1.0f64;
@@ -394,6 +464,7 @@ fn download_update(info: &UpdateInfo, mut progress: impl FnMut(f64)) -> Result<P
         }
         file.write_all(&buffer[..read])
             .map_err(|e| crate::ui::language::format("Yükleyici yazılamadı: {e}", &[&e.to_string()]))?;
+        hasher.update(&buffer[..read]);
         downloaded += read as u64;
         if total > 0 {
             let fraction = (downloaded as f64 / total as f64).min(1.0);
@@ -413,8 +484,48 @@ fn download_update(info: &UpdateInfo, mut progress: impl FnMut(f64)) -> Result<P
             &[&downloaded.to_string(), &info.file_size.to_string()],
         ));
     }
+    let actual_sha256: String = hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    if actual_sha256 != expected_sha256 {
+        let _ = fs::remove_file(&path);
+        return Err(format!(
+            "İndirilen yükleyicinin SHA-256 doğrulaması başarısız (beklenen {expected_sha256}, hesaplanan {actual_sha256})."
+        ));
+    }
     progress(1.0);
     Ok(path)
+}
+
+fn verify_file_sha256(path: &Path, expected_sha256: &str) -> Result<(), String> {
+    let expected = valid_sha256(expected_sha256)
+        .ok_or_else(|| "Güncelleme doğrulanamadı: SHA-256 özeti geçersiz.".to_string())?;
+    let mut file = fs::File::open(path)
+        .map_err(|e| crate::ui::language::format("Yükleyici açılamadı: {e}", &[&e.to_string()]))?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file
+            .read(&mut buffer)
+            .map_err(|e| crate::ui::language::format("Yükleyici okunamadı: {e}", &[&e.to_string()]))?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    let actual: String = hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    if actual != expected {
+        return Err(format!(
+            "Yükleyici bütünlük doğrulaması başarısız (beklenen {expected}, hesaplanan {actual})."
+        ));
+    }
+    Ok(())
 }
 
 /// Returns the executable and silent-install arguments for a downloaded
@@ -436,11 +547,12 @@ fn installer_arguments(extension: &str, path: &Path) -> Option<(&'static str, St
 
 /// Starts the downloaded MSI/EXE installer elevated and unattended; the
 /// caller closes the app once the installer has been handed off.
-pub fn launch_installer(path: &Path) -> Result<(), String> {
+pub fn launch_installer(path: &Path, expected_sha256: &str) -> Result<(), String> {
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
     use windows::core::HSTRING;
 
+    verify_file_sha256(path, expected_sha256)?;
     let extension = path
         .extension()
         .and_then(|ext| ext.to_str())
@@ -496,15 +608,46 @@ mod tests {
             "assets": [
                 {"name": "app.apk", "browser_download_url": "https://example.com/app.apk", "size": 10},
                 {"name": "NearMount-Setup.exe", "browser_download_url": "https://example.com/setup.exe", "size": 20},
-                {"name": "NearMount.msi", "browser_download_url": "https://example.com/app.msi", "size": 30}
+                {"name": "NearMount.msi", "browser_download_url": "https://example.com/app.msi", "size": 30},
+                {"name": "SHA256SUMS.txt", "browser_download_url": "https://example.com/SHA256SUMS.txt", "size": 70}
             ]
         }"###;
         let info = parse_release(json, "0.1.0").expect("parse").expect("newer");
         assert_eq!(info.latest_version, "0.2.0");
         assert_eq!(info.download_url, "https://example.com/app.msi");
+        assert_eq!(info.checksums_url, "https://example.com/SHA256SUMS.txt");
         assert_eq!(info.file_name, "NearMount.msi");
         assert_eq!(info.file_size, 30);
+        assert_eq!(info.expected_sha256, "");
         assert_eq!(info.release_notes, "• Added updates\n• See repo");
+    }
+
+    #[test]
+    fn checksum_parser_requires_exact_matching_file() {
+        let hash = "fd94c4cece400ddea4eb9cdec8447c41e446a55065dd56d9cc14b8c97e939a1b";
+        let text = format!("# comment\n{hash}  NearMount-Setup-0.1.0.exe\n");
+        assert_eq!(
+            parse_checksums(&text, "NearMount-Setup-0.1.0.exe"),
+            Some(hash.to_string())
+        );
+        assert_eq!(parse_checksums(&text, "Other.exe"), None);
+        assert_eq!(parse_checksums("not-a-hash  NearMount-Setup-0.1.0.exe", "NearMount-Setup-0.1.0.exe"), None);
+        assert_eq!(parse_checksums("", "NearMount-Setup-0.1.0.exe"), None);
+    }
+
+    #[test]
+    fn file_hash_verification_accepts_only_matching_digest() {
+        use sha2::{Digest, Sha256};
+        let path = std::env::temp_dir().join(format!("nearmount-updater-test-{}.bin", std::process::id()));
+        std::fs::write(&path, b"verified installer bytes").unwrap();
+        let digest: String = Sha256::digest(b"verified installer bytes")
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        assert!(verify_file_sha256(&path, &digest).is_ok());
+        assert!(verify_file_sha256(&path, &"0".repeat(64)).is_err());
+        assert!(verify_file_sha256(&path, "").is_err());
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

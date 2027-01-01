@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="docs/screenshots/windows.png" alt="NearMount on Windows" width="640" />
+  <img src="docs/screenshots/main.png" alt="NearMount main window" width="640" />
 </p>
 
 ## Features

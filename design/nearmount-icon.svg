@@ -152,12 +152,7 @@
       <path id="top-plate" d="M 198 112 L 314 112 Q 362 112 362 160 L 362 344 L 150 344 L 150 160 Q 150 112 198 112 Z" fill="url(#flPlate)" stroke="url(#flTopRim)" stroke-width="3" />
       <ellipse id="plate-gloss" cx="202" cy="178" rx="132" ry="32" transform="rotate(-22 202 178)" fill="url(#flPlateGloss)" clip-path="url(#flTopClip)" />
       <path id="front-bevel" d="M 176 348.5 L 336 348.5" fill="none" stroke="url(#flRimLine)" stroke-width="3.2" stroke-linecap="round" />
-      <g id="wifi-logo" fill="none" stroke="url(#flLink)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
-        <path id="wifi-outer" d="M 189.16 203.33 A 98 98 0 0 1 322.84 203.33" />
-        <path id="wifi-mid" d="M 210.99 226.73 A 66 66 0 0 1 301.01 226.73" />
-        <path id="wifi-inner" d="M 232.81 250.13 A 34 34 0 0 1 279.19 250.13" />
-      </g>
-      <circle id="wifi-dot" cx="256" cy="275" r="11.5" fill="url(#flLink)" />
+      <path id="link-logo" fill="url(#flLink)" transform="translate(256 226) rotate(-45) scale(6.5) translate(-12 -12)" d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z" />
       <g id="drive-slot">
         <rect x="202" y="369" width="64" height="16" rx="8" fill="#B4D6FA" />
         <rect x="214" y="374" width="40" height="6" rx="3" fill="#0A2E4A" />

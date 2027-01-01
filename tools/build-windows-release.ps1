@@ -1,7 +1,7 @@
 # Builds the Windows release binaries and the Inno Setup installer.
 # Output: dist\windows\NearMount-Setup-<Version>.exe
 param(
-    [string]$Version = "0.1.0"
+    [string]$Version = "0.1.1"
 )
 
 $ErrorActionPreference = "Stop"

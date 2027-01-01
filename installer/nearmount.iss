@@ -1,7 +1,7 @@
 ﻿; NearMount Windows installer (Inno Setup 6)
 ; Build through tools/build-windows-release.ps1 so binaries are staged first.
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.0"
+  #define MyAppVersion "0.1.1"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\dist\staging-win"

@@ -8,8 +8,8 @@
     "repository":  "https://github.com/NearMount/nearmount-windows",
     "artifact":  {
                      "path":  "releases/0.1.1/windows/NearMount-Setup-0.1.1.exe",
-                     "sha256":  "a350fd85f9bb7b3d13d2679122041399374ddf3f785206e9f1874a86ef313803",
-                     "size":  13346343,
+                     "sha256":  "5903b7b22a273db5ef09f0de76d2466c5ecb19119ffa34d4fd17a601a2e7c334",
+                     "size":  13292660,
                      "sums":  "releases/0.1.1/windows/SHA256SUMS.txt"
                  },
     "licenses":  {

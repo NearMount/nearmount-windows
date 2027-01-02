@@ -149,6 +149,15 @@ impl App {
         let update_prefs = updater::UpdatePreferences::load();
         let mut state = UiState::new();
         state.load_preferences();
+        // Keep the registry Run entry in sync with the persisted preference, so
+        // a moved/updated executable or a first run with the default enabled
+        // value still starts NearMount with Windows.
+        if !autostart::set_enabled(state.startup) && state.startup {
+            state.log(
+                crate::ui::state::ActivityKind::Error,
+                "Açılışta başlatma ayarı kaydedilemedi.",
+            );
+        }
         state.startup = autostart::is_enabled();
         state.update.skip_startup = update_prefs.skip_startup_prompt();
         if !state.update.skip_startup {
@@ -1198,6 +1207,11 @@ fn client_dip(hwnd: HWND) -> (f32, f32, f32) {
 }
 
 pub fn run() -> Result<()> {
+    // A background/tray launch must never steal focus or pop the main window
+    // when another NearMount instance is already running. Normal launches
+    // (for example the desktop shortcut) still activate the existing window.
+    let background_start = std::env::args().any(|arg| arg == "--background");
+
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
@@ -1213,11 +1227,13 @@ pub fn run() -> Result<()> {
     let _mutex_guard = match mutex {
         Ok(handle) => {
             if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
-                if let Ok(existing) = unsafe { FindWindowW(CLASS_NAME, WINDOW_TITLE) } {
-                    if !existing.0.is_null() {
-                        unsafe {
-                            let _ = ShowWindow(existing, SW_SHOWNORMAL);
-                            let _ = SetForegroundWindow(existing);
+                if !background_start {
+                    if let Ok(existing) = unsafe { FindWindowW(CLASS_NAME, WINDOW_TITLE) } {
+                        if !existing.0.is_null() {
+                            unsafe {
+                                let _ = ShowWindow(existing, SW_SHOWNORMAL);
+                                let _ = SetForegroundWindow(existing);
+                            }
                         }
                     }
                 }
@@ -1243,7 +1259,6 @@ pub fn run() -> Result<()> {
     }
 
     let app = Box::into_raw(Box::new(App::new()?));
-    let background_start = std::env::args().any(|arg| arg == "--background");
     let hwnd = match unsafe {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),

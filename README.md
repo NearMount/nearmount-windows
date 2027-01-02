@@ -1,4 +1,4 @@
-# <img src="docs/assets/nearmount-icon.png" alt="NearMount icon" width="32" /> NearMount — Windows
+﻿# <img src="docs/assets/nearmount-icon.png" alt="NearMount icon" width="32" /> NearMount — Windows
 
 **Cross-device drive access.** Mount a connected device's storage as a drive on a computer on the same local network. Windows is supported today; Linux and macOS support is planned.
 
@@ -28,7 +28,7 @@
 Download `NearMount-Setup-<version>.exe` from Releases and run it. The official Dokan 2 package is embedded in the installer and verified by SHA-256 and Authenticode signature. Verify the installer with `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\NearMount-Setup-0.1.1.exe -Algorithm SHA256
+Get-FileHash .\NearMount-Setup-0.1.2.exe -Algorithm SHA256
 ```
 
 The app checks this repository's GitHub Releases feed for updates.
@@ -38,10 +38,10 @@ The app checks this repository's GitHub Releases feed for updates.
 Requirements: Rust MSVC (`stable-x86_64-pc-windows-msvc`), LLVM (`LIBCLANG_PATH`), Inno Setup 6.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-windows-release.ps1 -Version 0.1.1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-windows-release.ps1 -Version 0.1.2
 ```
 
-Output: `dist/windows/NearMount-Setup-0.1.1.exe`
+Output: `dist/windows/NearMount-Setup-0.1.2.exe`
 
 Target directories and tool paths can be overridden with `*_TARGET_DIR`, `NEARMOUNT_ISCC` and `LIBCLANG_PATH`.
 
@@ -50,3 +50,4 @@ Target directories and tool paths can be overridden with `*_TARGET_DIR`, `NEARMO
 NearMount is distributed under the MIT License — `Copyright (c) 2026 Metin Altıkardeş`. See [LICENSE](LICENSE).
 
 Dokan 2 is distributed under LGPL-3.0 / MIT; its license texts are presented during setup and installed under `licenses/`.
+

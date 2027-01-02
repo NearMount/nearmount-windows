@@ -327,6 +327,7 @@ impl UiState {
         self.background = loaded.background;
         self.notifications = loaded.notifications;
         self.auto_connect = loaded.auto_connect;
+        self.startup = loaded.startup;
         self.drive = loaded.drive_letter.to_ascii_uppercase();
         self.language = loaded.language;
         self.language.activate();
@@ -344,6 +345,7 @@ impl UiState {
             auto_connect: self.auto_connect,
             drive_letter: self.drive,
             language: self.language,
+            startup: self.startup,
         });
     }
 
@@ -417,6 +419,7 @@ impl UiState {
             }
             Action::ToggleStartup => {
                 self.startup = !self.startup;
+                self.save_preferences();
                 self.log(ActivityKind::Settings, if self.startup { "Açılışta başlatma etkinleştirildi." } else { "Açılışta başlatma devre dışı bırakıldı." });
             }
             Action::ToggleNotifications => {

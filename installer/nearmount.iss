@@ -1,36 +1,36 @@
 ﻿; NearMount Windows installer (Inno Setup 6)
 ; Build through tools/build-windows-release.ps1 so binaries are staged first.
-#ifndef MyAppVersion
-  #define MyAppVersion "0.1.1"
+#ifndef NearMountVersion
+  #define NearMountVersion "0.1.2"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\dist\staging-win"
 #endif
 
-#define MyAppName "NearMount"
-#define MyAppExeName "NearMount.exe"
-#define MyAppPublisher "NearMount"
-#define MyAppURL "https://github.com/NearMount/nearmount-windows"
+#define NearMountName "NearMount"
+#define NearMountExeName "NearMount.exe"
+#define NearMountPublisher "NearMount"
+#define NearMountURL "https://github.com/NearMount/nearmount-windows"
 
 [Setup]
 AppId={{B7E4D3F2-6C50-4D9E-AF82-4A3B9C7D5E21}
-AppName={#MyAppName}
-AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} {#MyAppVersion}
-AppPublisher={#MyAppPublisher}
-AppPublisherURL={#MyAppURL}
-AppSupportURL={#MyAppURL}/issues
-AppUpdatesURL={#MyAppURL}/releases/latest
-DefaultDirName={autopf}\{#MyAppName}
-DefaultGroupName={#MyAppName}
+AppName={#NearMountName}
+AppVersion={#NearMountVersion}
+AppVerName={#NearMountName} {#NearMountVersion}
+AppPublisher={#NearMountPublisher}
+AppPublisherURL={#NearMountURL}
+AppSupportURL={#NearMountURL}/issues
+AppUpdatesURL={#NearMountURL}/releases/latest
+DefaultDirName={autopf}\{#NearMountName}
+DefaultGroupName={#NearMountName}
 DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist\windows
-OutputBaseFilename=NearMount-Setup-{#MyAppVersion}
+OutputBaseFilename=NearMount-Setup-{#NearMountVersion}
 SetupIconFile=..\rust\ui-winrs\assets\nearmount.ico
-UninstallDisplayIcon={app}\{#MyAppExeName}
-UninstallDisplayName={#MyAppName}
+UninstallDisplayIcon={app}\{#NearMountExeName}
+UninstallDisplayName={#NearMountName}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -65,7 +65,7 @@ turkish.NmAccept=NearMount lisans koşullarını okudum ve kabul ediyorum.
 turkish.DokanTitle=Dokan 2 Bileşeni ve Lisansları
 turkish.DokanDesc=Sürücü köprüsü için gereken ayrı bileşen; LGPL-3.0 ve MIT lisansları onaya sunulur.
 turkish.DokanAccept=Dokan 2 lisans koşullarını okudum ve kabul ediyorum.
-turkish.DokanIntro=Dokan 2, bağlı cihazın depolamasını Windows'da sürücü olarak bağlamak için kullanılır. Resmî ve değiştirilmemiş Dokan_x64.msi paketi (sürüm 2.3.1.1000) ayrı adımda sessizce kurulur; Dokan 2 zaten kuruluysa bu adım atlanır.
+turkish.DokanIntro=Dokan 2, bağlı cihazın depolamasını Windows üzerinde sürücü olarak bağlamak için kullanılır. Resmi ve değiştirilmemiş Dokan_x64.msi paketi (sürüm 2.3.1.1000) ayrı adımda sessizce kurulur; Dokan 2 zaten kuruluysa bu adım atlanır.
 turkish.DokanAlready=Dokan 2 zaten kurulu; kurulum adımı atlanır.
 turkish.DokanInstalling=Dokan 2 bileşeni kuruluyor...
 turkish.DokanStartFailed=Dokan 2 bileşeni başlatılamadı; kurulum tamamlanamadı.
@@ -79,7 +79,7 @@ turkish.UninstallRestartPrompt=Dokan 2 kaldırıldı. Kaldırma işlemini tamaml
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#SourceDir}\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\{#NearMountExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "nearmount-license.txt"; Flags: dontcopy
 Source: "nearmount-license.txt"; DestDir: "{app}\licenses"; DestName: "NearMount-MIT.txt"; Flags: ignoreversion
 Source: "third_party\dokan\Dokan_x64.msi"; Flags: dontcopy
@@ -94,11 +94,11 @@ Type: files; Name: "{app}\dc-discovery-service.exe"
 Type: files; Name: "{app}\NearMountDiscovery.exe"
 
 [Icons]
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{autoprograms}\{#NearMountName}"; Filename: "{app}\{#NearMountExeName}"
+Name: "{autodesktop}\{#NearMountName}"; Filename: "{app}\{#NearMountExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall runasoriginaluser
+Filename: "{app}\{#NearMountExeName}"; Description: "{cm:LaunchProgram,{#StringChange(NearMountName, '&', '&&')}}"; Flags: nowait postinstall runasoriginaluser
 
 [UninstallRun]
 Filename: "{sys}\msiexec.exe"; Parameters: "/x {{9A7325EA-D3C9-0203-0001-250928162350}} /qn /norestart"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveDokan"
@@ -375,3 +375,4 @@ begin
       Exec(ExpandConstant('{sys}\shutdown.exe'), '/r /t 5', '', SW_HIDE, ewNoWait, ResultCode);
   end;
 end;
+

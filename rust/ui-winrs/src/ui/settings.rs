@@ -7,6 +7,7 @@ pub struct Preferences {
     pub auto_connect: bool,
     pub drive_letter: char,
     pub language: crate::ui::language::Language,
+    pub startup: bool,
 }
 
 impl Default for Preferences {
@@ -17,6 +18,7 @@ impl Default for Preferences {
             auto_connect: true,
             drive_letter: 'Z',
             language: crate::ui::language::Language::English,
+            startup: true,
         }
     }
 }
@@ -65,6 +67,10 @@ pub fn load() -> Preferences {
             .and_then(serde_json::Value::as_str)
             .map(crate::ui::language::Language::from_code)
             .unwrap_or(defaults.language),
+        startup: value
+            .get("startup")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(defaults.startup),
     }
 }
 
@@ -77,6 +83,7 @@ pub fn save(preferences: Preferences) {
         "autoConnect": preferences.auto_connect,
         "driveLetter": preferences.drive_letter.to_string(),
         "language": preferences.language.code(),
+        "startup": preferences.startup,
     });
     if let Ok(text) = serde_json::to_string_pretty(&value) {
         let _ = std::fs::write(path, text);

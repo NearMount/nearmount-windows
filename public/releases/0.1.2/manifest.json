@@ -1,0 +1,19 @@
+{
+    "schema":  1,
+    "product":  "NearMount",
+    "version":  "0.1.2",
+    "platform":  "windows",
+    "license":  "MIT",
+    "copyright":  "Copyright (c) 2026 Metin Altıkardeş",
+    "repository":  "https://github.com/NearMount/nearmount-windows",
+    "artifact":  {
+                     "path":  "releases/0.1.2/windows/NearMount-Setup-0.1.2.exe",
+                     "sha256":  "9422112408f8de5050f7ffcdadcce357871d9984c00f0a47eec587f8426c399f",
+                     "size":  13293044,
+                     "sums":  "releases/0.1.2/windows/SHA256SUMS.txt"
+                 },
+    "licenses":  {
+                     "nearMount":  "releases/0.1.2/licenses/LICENSE.txt"
+                 },
+    "releaseNotes":  "releases/0.1.2/RELEASE_NOTES.md"
+}

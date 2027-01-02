@@ -1,4 +1,4 @@
-# NearMount Windows — Herkese Açık Dağıtım
+﻿# NearMount Windows — Herkese Açık Dağıtım
 
 Windows sürümleri `NearMount/nearmount-windows` deposundan yayınlanır.
 
@@ -7,11 +7,11 @@ public/
 ├── README.md
 ├── manifest.json
 ├── latest/manifest.json
-└── releases/0.1.1/
+└── releases/0.1.2/
     ├── RELEASE_NOTES.md
     ├── manifest.json
     ├── windows/
-    │   ├── NearMount-Setup-0.1.1.exe
+    │   ├── NearMount-Setup-0.1.2.exe
     │   └── SHA256SUMS.txt
     └── licenses/
         ├── LICENSE.txt           NearMount · MIT · Metin Altıkardeş
@@ -24,5 +24,6 @@ public/
 
 Doğrulama:
 ```powershell
-Get-FileHash .\NearMount-Setup-0.1.1.exe -Algorithm SHA256
+Get-FileHash .\NearMount-Setup-0.1.2.exe -Algorithm SHA256
 ```
+

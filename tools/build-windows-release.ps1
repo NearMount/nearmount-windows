@@ -1,7 +1,7 @@
-# Builds the Windows release binaries and the Inno Setup installer.
+﻿# Builds the Windows release binaries and the Inno Setup installer.
 # Output: dist\windows\NearMount-Setup-<Version>.exe
 param(
-    [string]$Version = "0.1.1"
+    [string]$Version = "0.1.2"
 )
 
 $ErrorActionPreference = "Stop"
@@ -69,9 +69,10 @@ if ($signature.Status -ne "Valid") {
     throw "Dokan MSI signature is not valid: $($signature.StatusMessage)"
 }
 
-& $iscc "/DMyAppVersion=$Version" "/DSourceDir=$staging" (Join-Path $root "installer\nearmount.iss")
+& $iscc "/DNearMountVersion=$Version" "/DSourceDir=$staging" (Join-Path $root "installer\nearmount.iss")
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed" }
 
 $output = Join-Path $root "dist\windows\NearMount-Setup-$Version.exe"
 if (-not (Test-Path $output)) { throw "Installer was not produced: $output" }
 Get-Item $output | Select-Object FullName, Length, LastWriteTime
+

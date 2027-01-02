@@ -1,6 +1,6 @@
-# NearMount — Architecture (Windows)
+﻿# NearMount — Architecture (Windows)
 
-> As-built architecture of `NearMount 0.1.1`. The Windows client mounts storage from a
+> As-built architecture of `NearMount 0.1.2`. The Windows client mounts storage from a
 > connected Android device as a drive over the local network. Windows is supported today;
 > Linux and macOS support is planned. For build and release steps see [README.md](../README.md).
 
@@ -113,10 +113,11 @@ window is hidden.
 
 ## 7. Packaging and distribution
 
-- `tools/build-windows-release.ps1 -Version 0.1.1` builds `ui-winrs` (MSVC), stages supporting
-  files, and compiles `dist/windows/NearMount-Setup-0.1.1.exe` with Inno Setup 6.
+- `tools/build-windows-release.ps1 -Version 0.1.2` builds `ui-winrs` (MSVC), stages supporting
+  files, and compiles `dist/windows/NearMount-Setup-0.1.2.exe` with Inno Setup 6.
 - The installer embeds the official `Dokan_x64.msi`, verifies it by SHA-256 and Authenticode,
   presents NearMount (MIT) and Dokan (LGPL-3.0 / MIT) licenses on separate acceptance pages in
   interactive mode, and installs Dokan in both interactive and silent modes.
 - Artifacts are staged under `public/releases/<version>/windows/` with `SHA256SUMS.txt` and
   distributed via GitHub Releases; `tools/check_identity.py` verifies repository identity.
+

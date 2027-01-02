@@ -1,4 +1,4 @@
-param([string]$Version = "0.1.1")
+﻿param([string]$Version = "0.1.2")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $platform = "windows"
@@ -31,3 +31,4 @@ foreach ($t in @((Join-Path $releaseDir "manifest.json"), (Join-Path $root "publ
   [System.IO.File]::WriteAllText($t, $json + "`n", $utf8)
 }
 Write-Host "Public distribution staged at $platDir"
+

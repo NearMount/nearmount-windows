@@ -47,7 +47,7 @@ Target directories and tool paths can be overridden with `*_TARGET_DIR`, `NEARMO
 
 ## License
 
-NearMount is distributed under the MIT License — `Copyright (c) 2026 Metin Altıkardeş`. See [LICENSE](LICENSE).
+NearMount is distributed under the MIT License — `Copyright (c) 2027 Metin Altıkardeş`. See [LICENSE](LICENSE).
 
 Dokan 2 is distributed under LGPL-3.0 / MIT; its license texts are presented during setup and installed under `licenses/`.
 

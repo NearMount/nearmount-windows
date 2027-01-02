@@ -20,7 +20,7 @@ if (-not (Test-Path $notes)) { [System.IO.File]::WriteAllText($notes, "# NearMou
 $manifest = [ordered]@{
   schema = 1; product = "NearMount"; version = $Version; platform = $platform
   license = "MIT"
-  copyright = "Copyright (c) 2026 Metin Alt" + [char]0x0131 + "karde" + [char]0x015F
+  copyright = "Copyright (c) 2027 Metin Alt" + [char]0x0131 + "karde" + [char]0x015F
   repository = "https://github.com/NearMount/nearmount-windows"
   artifact = [ordered]@{ path = "releases/$Version/$platform/$fileName"; sha256 = $hash; size = (Get-Item $dst).Length; sums = "releases/$Version/$platform/SHA256SUMS.txt" }
   licenses = [ordered]@{ nearMount = "releases/$Version/licenses/LICENSE.txt" }

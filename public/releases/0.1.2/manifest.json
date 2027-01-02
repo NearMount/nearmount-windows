@@ -4,7 +4,7 @@
     "version":  "0.1.2",
     "platform":  "windows",
     "license":  "MIT",
-    "copyright":  "Copyright (c) 2026 Metin Altıkardeş",
+    "copyright":  "Copyright (c) 2027 Metin Altıkardeş",
     "repository":  "https://github.com/NearMount/nearmount-windows",
     "artifact":  {
                      "path":  "releases/0.1.2/windows/NearMount-Setup-0.1.2.exe",
